@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Droplets, Thermometer, Cloud, MapPin, FlaskConical, Layers } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { useAuth } from '../contexts/AuthContext';
 
 interface PredictionResult {
   crop: string;
@@ -13,6 +14,7 @@ interface CropPredictorProps {
 }
 
 export default function CropPredictor({ onPredictionComplete }: CropPredictorProps) {
+  const { user } = useAuth();
   const [formData, setFormData] = useState({
     soilType: '',
     phLevel: '',
@@ -35,16 +37,19 @@ export default function CropPredictor({ onPredictionComplete }: CropPredictorPro
     const prediction = generatePrediction(formData);
 
     try {
-      await supabase.from('crop_predictions').insert({
-        soil_type: formData.soilType,
-        ph_level: parseFloat(formData.phLevel),
-        rainfall: parseFloat(formData.rainfall),
-        temperature: parseFloat(formData.temperature),
-        humidity: parseFloat(formData.humidity),
-        location: formData.location,
-        predicted_crop: prediction.crop,
-        confidence_score: prediction.confidence,
-      });
+      if (user) {
+        await supabase.from('crop_predictions').insert({
+          soil_type: formData.soilType,
+          ph_level: parseFloat(formData.phLevel),
+          rainfall: parseFloat(formData.rainfall),
+          temperature: parseFloat(formData.temperature),
+          humidity: parseFloat(formData.humidity),
+          location: formData.location,
+          predicted_crop: prediction.crop,
+          confidence_score: prediction.confidence,
+          user_id: user.id,
+        });
+      }
     } catch (error) {
       console.error('Error saving prediction:', error);
     }

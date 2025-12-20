@@ -1,8 +1,10 @@
 import { BarChart3, TrendingUp, Activity, Leaf, Droplets, Sun, Wind } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
+import { useAuth } from '../contexts/AuthContext';
 
 export default function AnalyticsDashboard() {
+  const { user, loading } = useAuth();
   const [stats, setStats] = useState({
     totalPredictions: 0,
     topCrop: 'Loading...',
@@ -15,8 +17,17 @@ export default function AnalyticsDashboard() {
   });
 
   useEffect(() => {
-    fetchStats();
-  }, []);
+    if (!loading && user) {
+      fetchStats();
+    } else if (!loading && !user) {
+      setStats({
+        totalPredictions: 0,
+        topCrop: 'N/A',
+        avgConfidence: 0,
+        cropDistribution: {},
+      });
+    }
+  }, [loading, user]);
 
   useEffect(() => {
     if (stats.totalPredictions > 0) {
@@ -46,7 +57,8 @@ export default function AnalyticsDashboard() {
     try {
       const { data, error } = await supabase
         .from('crop_predictions')
-        .select('predicted_crop, confidence_score');
+        .select('predicted_crop, confidence_score')
+        .eq('user_id', user?.id);
 
       if (error) throw error;
 
@@ -80,18 +92,38 @@ export default function AnalyticsDashboard() {
   const cropData = Object.entries(stats.cropDistribution).sort((a, b) => b[1] - a[1]).slice(0, 6);
   const maxCount = Math.max(...Object.values(stats.cropDistribution), 1);
 
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50 py-20 px-4 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-xl text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50 py-20 px-4 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-xl text-gray-600">Please sign in to view your analytics</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50 py-20 px-4">
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-16">
           <h2 className="text-5xl md:text-6xl font-bold text-gray-900 mb-4">
-            Agricultural Analytics
+            Your Agricultural Analytics
           </h2>
           <p className="text-xl text-gray-600 mb-4">
-            Real-time insights and comprehensive crop prediction analytics
+            Real-time insights and your crop prediction analytics
           </p>
           <p className="text-gray-600 max-w-3xl mx-auto">
-            Explore detailed analytics about crop predictions, regional trends, environmental factors, and farmer adoption patterns. Our advanced AI continuously learns from global agricultural data to improve recommendations.
+            View detailed analytics about your crop predictions and recommendations based on your farm's specific conditions.
           </p>
         </div>
 
